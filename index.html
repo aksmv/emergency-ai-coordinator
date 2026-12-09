@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency AI Coordinator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    header { max-width: 1100px; margin: 0 auto 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .status { font-size: 0.85rem; color: #4ade80; background: rgba(74, 222, 128, 0.1); padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(74, 222, 128, 0.3); }
+    .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
+    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    textarea, select { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.95rem; margin-bottom: 14px; }
+    textarea { min-height: 110px; resize: vertical; }
+    button { width: 100%; background: var(--accent); color: #0f172a; font-weight: 700; border: none; border-radius: 8px; padding: 12px; font-size: 0.95rem; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .sample-btn { width: auto; background: #0f172a; color: var(--muted); border: 1px solid var(--border); font-weight: 500; font-size: 0.78rem; padding: 6px 10px; }
+    .sample-btn:hover { color: var(--text); border-color: var(--accent); }
+    .incident { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    .incident-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+    .Critical { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+    .High { background: rgba(249, 115, 22, 0.2); color: #fb923c; border: 1px solid #f97316; }
+    .Medium { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid #eab308; }
+    .Low { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
+    .meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+    .raw { font-style: italic; color: #cbd5e1; font-size: 0.88rem; margin-bottom: 10px; border-left: 2px solid var(--border); padding-left: 10px; }
+    .sop-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .sop-tag { background: rgba(56, 189, 248, 0.12); color: var(--accent); font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; }
+    .plan { background: #1e293b; border-radius: 8px; padding: 12px; font-size: 0.88rem; line-height: 1.5; white-space: pre-line; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚨 Emergency AI Coordinator</h1>
+    <span class="status">● FastAPI + Groq + Hybrid RAG Live</span>
+  </header>
+
+  <div class="grid">
+    <div class="panel">
+      <h2 style="margin-top:0; font-size:1.1rem;">Incoming Distress Report</h2>
+      <label>Quick Test Scenarios</label>
+      <div class="samples">
+        <button type="button" class="sample-btn" onclick="fillSample('Fire due to expired gas pipeline near Rajouri Garden metro')">Pipeline Fire</button>
+        <button type="button" class="sample-btn" onclick="fillSample('Two cars collided on Outer Ring Road near IIT flyover, driver trapped')">Road Crash</button>
+        <button type="button" class="sample-btn" onclick="fillSample('Waist-deep waterlogging blocking Chhattarpur underpass with live wires')">Flood + Wire</button>
+      </div>
+
+      <form id="reportForm">
+        <label for="rawText">Raw Citizen / Helpline Message</label>
+        <textarea id="rawText" placeholder="Describe emergency, landmark, and injuries..." required></textarea>
+
+        <label for="source">Report Source</label>
+        <select id="source">
+          <option value="citizen">Citizen App / Web</option>
+          <option value="helpline_112">112 Helpline Call</option>
+          <option value="pcr_unit">Police PCR Unit</option>
+        </select>
+
+        <button type="submit" id="submitBtn">Analyze & Dispatch SOP</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 style="margin:0; font-size:1.1rem;">Live Dispatch Feed (<span id="count">0</span>)</h2>
+        <button type="button" class="sample-btn" onclick="loadReports()">Refresh</button>
+      </div>
+      <div id="feed">Loading incidents...</div>
+    </div>
+  </div>
+
+  <script>
+    function fillSample(text) {
+      document.getElementById("rawText").value = text;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    async function loadReports() {
+      const feed = document.getElementById("feed");
+      try {
+        const res = await fetch("/reports");
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        document.getElementById("count").textContent = data.total;
+
+        if (!data.reports.length) {
+          feed.innerHTML = '<p style="color:#94a3b8;">No incidents logged yet. Submit one on the left.</p>';
+          return;
+        }
+
+        feed.innerHTML = data.reports.map(r => {
+          const sopTitles = (r.matched_sops || []).map(s => `<span class="sop-tag">${escapeHtml(s.split("\n")[0])}</span>`).join("");
+          return `
+            <div class="incident">
+              <div class="incident-top">
+                <strong>#${r.id} · ${escapeHtml(r.category)} — ${escapeHtml(r.location)}</strong>
+                <span class="badge ${escapeHtml(r.severity)}">${escapeHtml(r.severity)} (${Math.round(r.confidence * 100)}%)</span>
+              </div>
+              <div class="meta">Source: ${escapeHtml(r.source)} · Summary: ${escapeHtml(r.summary)}</div>
+              <div class="raw">"${escapeHtml(r.raw_text)}"</div>
+              <div class="sop-tags">${sopTitles}</div>
+              <div class="plan">${escapeHtml(r.action_plan)}</div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        document.getElementById("count").textContent = "!";
+        feed.innerHTML = `<p style="color:#f87171;">Unable to load incidents: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    document.getElementById("reportForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const rawText = document.getElementById("rawText").value.trim();
+      const source = document.getElementById("source").value;
+      if (!rawText) return;
+
+      btn.disabled = true;
+      btn.textContent = "Extracting & Retrieving SOPs...";
+
+      try {
+        const res = await fetch("/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ raw_text: rawText, source })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        document.getElementById("rawText").value = "";
+        await loadReports();
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyze & Dispatch SOP";
+      }
+    });
+
+    loadReports();
+  </script>
+</body>
+</html>

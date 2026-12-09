@@ -1,0 +1,19 @@
+[SOP-01: Fire Emergency Protocol]
+Agency: Delhi Fire Service (Dial 101 / 112).
+Immediate Actions: Dispatch nearest fire tender within 3 minutes. Verify if electrical transformers or LPG cylinders are nearby. Instruct callers to evacuate downward via stairs, never elevators, and stay low below smoke level. Alert local police for crowd and traffic perimeter control.
+
+[SOP-02: Road Accident & Trauma Protocol]
+Agency: Delhi Traffic Police & CATS Ambulance (Dial 102 / 112).
+Immediate Actions: Dispatch Basic or Advanced Life Support ambulance immediately. Check for fuel leaks, trapped passengers, or highway pile-up risk. Instruct bystanders not to move victims with suspected spinal or head injuries unless vehicle is on fire. Clear bottleneck lane for emergency corridor.
+
+[SOP-03: Urban Flooding & Waterlogging Protocol]
+Agency: Municipal Corporation Control Room & NDRF (Dial 1077 / 112).
+Immediate Actions: Dispatch high-capacity dewatering pumps and rescue boats if water exceeds 3 feet. Warn citizens to stay clear of submerged electric poles, open manholes, and underpasses. Coordinate traffic diversion away from flooded arterial roads and metro underpasses.
+
+[SOP-04: Medical & Acute Health Emergency Protocol]
+Agency: CATS Ambulance & Nearest Government Hospital Trauma/Emergency Ward (Dial 102 / 108).
+Immediate Actions: Dispatch nearest ambulance with oxygen and defibrillator support. Keep airway clear, place unconscious breathing patients in recovery position, and gather patient age, known allergies, or medical history for receiving hospital triage.
+
+[SOP-05: Power & Infrastructure Hazard Protocol]
+Agency: BSES / Tata Power Discom Emergency & PWD (Dial 19123 / 112).
+Immediate Actions: Isolate high-tension feeder line remotely before ground crew arrives. Establish a 15-meter safety cordon around downed live wires, gas pipeline leaks, or collapsed structures. Prohibit pedestrian and vehicle entry until utility engineers confirm zero voltage or structural stability.

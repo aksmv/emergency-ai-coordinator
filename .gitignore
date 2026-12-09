@@ -1,0 +1,5 @@
+.env
+venv/
+incidents.db
+__pycache__/
+*.py[cod]
