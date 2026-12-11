@@ -3,6 +3,7 @@ import sqlite3
 
 DB_NAME = "incidents.db"
 
+
 def init_db():
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
@@ -17,11 +18,23 @@ def init_db():
             confidence REAL NOT NULL,
             summary TEXT NOT NULL,
             matched_sops TEXT NOT NULL,
-            action_plan TEXT NOT NULL
+            action_plan TEXT NOT NULL,
+            model_used TEXT NOT NULL DEFAULT 'unknown',
+            audit_status TEXT NOT NULL DEFAULT 'VERIFIED'
         )
     """)
+
+    # Safely add new columns if an older incidents.db already exists
+    cursor.execute("PRAGMA table_info(reports)")
+    existing_columns = {row[1] for row in cursor.fetchall()}
+    if "model_used" not in existing_columns:
+        cursor.execute("ALTER TABLE reports ADD COLUMN model_used TEXT NOT NULL DEFAULT 'unknown'")
+    if "audit_status" not in existing_columns:
+        cursor.execute("ALTER TABLE reports ADD COLUMN audit_status TEXT NOT NULL DEFAULT 'VERIFIED'")
+
     conn.commit()
     conn.close()
+
 
 def save_report(raw_text: str, source: str, extracted: dict, protocol: dict) -> int:
     conn = sqlite3.connect(DB_NAME)
@@ -30,9 +43,10 @@ def save_report(raw_text: str, source: str, extracted: dict, protocol: dict) -> 
         """
         INSERT INTO reports (
             raw_text, source, category, location, severity,
-            confidence, summary, matched_sops, action_plan
+            confidence, summary, matched_sops, action_plan,
+            model_used, audit_status
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             raw_text,
@@ -44,12 +58,15 @@ def save_report(raw_text: str, source: str, extracted: dict, protocol: dict) -> 
             extracted["summary"],
             json.dumps(protocol["matched_sops"]),
             protocol["action_plan"],
+            protocol.get("model_used", "unknown"),
+            protocol.get("audit_status", "VERIFIED"),
         )
     )
     report_id = cursor.lastrowid
     conn.commit()
     conn.close()
     return report_id
+
 
 def get_all_reports() -> list[dict]:
     conn = sqlite3.connect(DB_NAME)

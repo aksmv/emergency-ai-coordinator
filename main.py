@@ -8,17 +8,26 @@ from rag import retrieve_and_generate_plan
 app = FastAPI(title="Emergency Response Coordinator")
 init_db()
 
+
 class IncomingReport(BaseModel):
     raw_text: str
     source: str = "citizen"
+
 
 @app.get("/")
 def serve_dashboard():
     return FileResponse("index.html")
 
+
 @app.get("/health")
 def health_check():
-    return {"status": "online", "system": "Emergency AI Coordinator"}
+    return {
+        "status": "online",
+        "system": "Emergency AI Coordinator",
+        "rag": "Dense MiniLM + TF-IDF Hybrid",
+        "llm_routing": "Groq (20B/70B) + Gemini Fallback + Safety Auditor"
+    }
+
 
 @app.post("/report")
 def receive_report(report: IncomingReport):
@@ -28,7 +37,8 @@ def receive_report(report: IncomingReport):
         sop_result = retrieve_and_generate_plan(
             search_query,
             extracted_data["category"],
-            extracted_data["summary"]
+            extracted_data["summary"],
+            extracted_data["severity"],
         )
         new_id = save_report(report.raw_text, report.source, extracted_data, sop_result)
         return {
@@ -41,6 +51,7 @@ def receive_report(report: IncomingReport):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get("/reports")
 def list_reports():
