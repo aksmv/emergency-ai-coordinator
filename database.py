@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from datetime import datetime, timezone
 
 DB_NAME = "incidents.db"
 
@@ -20,33 +21,49 @@ def init_db():
             matched_sops TEXT NOT NULL,
             action_plan TEXT NOT NULL,
             model_used TEXT NOT NULL DEFAULT 'unknown',
-            audit_status TEXT NOT NULL DEFAULT 'VERIFIED'
+            audit_status TEXT NOT NULL DEFAULT 'VERIFIED',
+            source_url TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT ''
         )
     """)
 
-    # Safely add new columns if an older incidents.db already exists
     cursor.execute("PRAGMA table_info(reports)")
     existing_columns = {row[1] for row in cursor.fetchall()}
-    if "model_used" not in existing_columns:
-        cursor.execute("ALTER TABLE reports ADD COLUMN model_used TEXT NOT NULL DEFAULT 'unknown'")
-    if "audit_status" not in existing_columns:
-        cursor.execute("ALTER TABLE reports ADD COLUMN audit_status TEXT NOT NULL DEFAULT 'VERIFIED'")
+    migrations = {
+        "model_used": "ALTER TABLE reports ADD COLUMN model_used TEXT NOT NULL DEFAULT 'unknown'",
+        "audit_status": "ALTER TABLE reports ADD COLUMN audit_status TEXT NOT NULL DEFAULT 'VERIFIED'",
+        "source_url": "ALTER TABLE reports ADD COLUMN source_url TEXT NOT NULL DEFAULT ''",
+        "created_at": "ALTER TABLE reports ADD COLUMN created_at TEXT NOT NULL DEFAULT ''",
+    }
+    for col, sql in migrations.items():
+        if col not in existing_columns:
+            cursor.execute(sql)
 
     conn.commit()
     conn.close()
 
 
-def save_report(raw_text: str, source: str, extracted: dict, protocol: dict) -> int:
+def get_seen_urls() -> set[str]:
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
+    cursor.execute("SELECT source_url FROM reports WHERE source_url != ''")
+    urls = {row[0] for row in cursor.fetchall()}
+    conn.close()
+    return urls
+
+
+def save_report(raw_text: str, source: str, extracted: dict, protocol: dict, source_url: str = "") -> int:
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    created_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     cursor.execute(
         """
         INSERT INTO reports (
             raw_text, source, category, location, severity,
             confidence, summary, matched_sops, action_plan,
-            model_used, audit_status
+            model_used, audit_status, source_url, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             raw_text,
@@ -60,6 +77,8 @@ def save_report(raw_text: str, source: str, extracted: dict, protocol: dict) -> 
             protocol["action_plan"],
             protocol.get("model_used", "unknown"),
             protocol.get("audit_status", "VERIFIED"),
+            source_url,
+            created_at,
         )
     )
     report_id = cursor.lastrowid

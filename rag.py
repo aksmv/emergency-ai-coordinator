@@ -1,11 +1,12 @@
+import os
 import numpy as np
 from pydantic import BaseModel, ConfigDict
-from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from llm_router import call_text_llm, call_structured_llm
 
 SOP_FILE = "sop_manual.txt"
+CLOUD_MODE = os.getenv("CLOUD_MODE", "false").lower() == "true"
 
 CATEGORY_TO_SOP_PREFIX = {
     "Fire": "[SOP-01:",
@@ -23,14 +24,18 @@ def load_sop_chunks() -> list[str]:
 
 
 SOP_CHUNKS = load_sop_chunks()
-
-# 1. Lexical TF-IDF Index
 VECTORIZER = TfidfVectorizer(stop_words="english")
 SOP_TFIDF_VECTORS = VECTORIZER.fit_transform(SOP_CHUNKS)
 
-# 2. Dense Semantic Embedding Index (runs locally on 16GB RAM)
-EMBEDDER = SentenceTransformer("all-MiniLM-L6-v2")
-SOP_DENSE_VECTORS = EMBEDDER.encode(SOP_CHUNKS, normalize_embeddings=True)
+EMBEDDER = None
+SOP_DENSE_VECTORS = None
+if not CLOUD_MODE:
+    try:
+        from sentence_transformers import SentenceTransformer
+        EMBEDDER = SentenceTransformer("all-MiniLM-L6-v2")
+        SOP_DENSE_VECTORS = EMBEDDER.encode(SOP_CHUNKS, normalize_embeddings=True)
+    except Exception:
+        EMBEDDER = None
 
 
 class AuditResult(BaseModel):
@@ -44,7 +49,6 @@ def retrieve_and_generate_plan(query: str, category: str, incident_summary: str,
     matched_chunks = []
     scores = []
 
-    # Step A: Exact Category Match (guarantees primary hazard SOP)
     prefix = CATEGORY_TO_SOP_PREFIX.get(category)
     if prefix:
         for chunk in SOP_CHUNKS:
@@ -53,18 +57,22 @@ def retrieve_and_generate_plan(query: str, category: str, incident_summary: str,
                 scores.append(1.0)
                 break
 
-    # Step B: Hybrid Dense Semantic (65%) + TF-IDF Lexical (35%) Retrieval
     tfidf_scores = cosine_similarity(VECTORIZER.transform([query]), SOP_TFIDF_VECTORS).flatten()
-    query_dense = EMBEDDER.encode([query], normalize_embeddings=True)
-    dense_scores = np.dot(SOP_DENSE_VECTORS, query_dense.T).flatten()
 
-    hybrid_scores = (0.65 * dense_scores) + (0.35 * tfidf_scores)
-    top_indices = hybrid_scores.argsort()[::-1][:2]
+    if EMBEDDER is not None and SOP_DENSE_VECTORS is not None:
+        query_dense = EMBEDDER.encode([query], normalize_embeddings=True)
+        dense_scores = np.dot(SOP_DENSE_VECTORS, query_dense.T).flatten()
+        combined_scores = (0.65 * dense_scores) + (0.35 * tfidf_scores)
+        threshold = 0.25
+    else:
+        combined_scores = tfidf_scores
+        threshold = 0.05
 
+    top_indices = combined_scores.argsort()[::-1][:2]
     for idx in top_indices:
-        score = float(hybrid_scores[idx])
+        score = float(combined_scores[idx])
         chunk = SOP_CHUNKS[idx]
-        if score >= 0.25 and chunk not in matched_chunks:
+        if score >= threshold and chunk not in matched_chunks:
             matched_chunks.append(chunk)
             scores.append(round(score, 3))
 
@@ -74,7 +82,6 @@ def retrieve_and_generate_plan(query: str, category: str, incident_summary: str,
 
     context_text = "\n\n".join(matched_chunks)
 
-    # Step C: Dispatcher Agent Drafts Plan (routed by severity)
     draft_plan, plan_model = call_text_llm(
         system_prompt=(
             "You are an emergency dispatch coordinator. Create a concise 3-bullet immediate action plan "
@@ -85,7 +92,6 @@ def retrieve_and_generate_plan(query: str, category: str, incident_summary: str,
         severity=severity,
     )
 
-    # Step D: Safety Auditor LLM Verifies Grounding
     audit_data, _ = call_structured_llm(
         system_prompt=(
             "You are a strict emergency safety auditor. Verify that every agency, phone number, and instruction "

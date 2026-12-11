@@ -15,20 +15,28 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
-    header { max-width: 1100px; margin: 0 auto 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    header { max-width: 1140px; margin: 0 auto 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; flex-wrap: wrap; gap: 10px; }
     h1 { margin: 0; font-size: 1.5rem; }
-    .status { font-size: 0.85rem; color: #4ade80; background: rgba(74, 222, 128, 0.1); padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(74, 222, 128, 0.3); }
-    .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
-    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .status { font-size: 0.82rem; color: #4ade80; background: rgba(74, 222, 128, 0.1); padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(74, 222, 128, 0.3); }
+    .alert-banner { max-width: 1140px; margin: 0 auto 20px; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fecaca; padding: 12px 16px; border-radius: 10px; display: none; justify-content: space-between; align-items: center; gap: 12px; }
+    .alert-banner strong { color: #f87171; }
+    .grid { max-width: 1140px; margin: 0 auto; display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
     textarea, select { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.95rem; margin-bottom: 14px; }
-    textarea { min-height: 110px; resize: vertical; }
+    textarea { min-height: 105px; resize: vertical; }
     button { width: 100%; background: var(--accent); color: #0f172a; font-weight: 700; border: none; border-radius: 8px; padding: 12px; font-size: 0.95rem; cursor: pointer; }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { width: auto; background: #0f172a; color: var(--text); border: 1px solid var(--border); font-weight: 600; font-size: 0.82rem; padding: 7px 12px; }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-scrape { background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.4); }
     .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
     .sample-btn { width: auto; background: #0f172a; color: var(--muted); border: 1px solid var(--border); font-weight: 500; font-size: 0.78rem; padding: 6px 10px; }
-    .sample-btn:hover { color: var(--text); border-color: var(--accent); }
+    .sample-btn:hover, .sample-btn.active { color: var(--text); border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .feed-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .filters { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
     .incident { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
     .incident-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
     .badge { padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
@@ -36,7 +44,8 @@
     .High { background: rgba(249, 115, 22, 0.2); color: #fb923c; border: 1px solid #f97316; }
     .Medium { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid #eab308; }
     .Low { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
-    .meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+    .meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
+    .meta a { color: var(--accent); text-decoration: none; }
     .telemetry { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .tele-pill { font-size: 0.73rem; padding: 2px 8px; border-radius: 6px; background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
     .tele-audit { background: rgba(74, 222, 128, 0.12); color: #86efac; border-color: rgba(74, 222, 128, 0.3); }
@@ -49,8 +58,17 @@
 <body>
   <header>
     <h1>Emergency AI Coordinator</h1>
-    <span class="status">Dense + TF-IDF Hybrid RAG | Multi-LLM Router</span>
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" id="notifyBtn" onclick="enableNotifications()">Enable Public Alerts</button>
+      <button type="button" class="btn-secondary btn-scrape" id="scrapeBtn" onclick="scanGoogleAlerts()">Scan Google Alerts RSS</button>
+      <span class="status">Hybrid RAG + Multi-LLM Live</span>
+    </div>
   </header>
+
+  <div class="alert-banner" id="alertBanner">
+    <div id="alertBannerText"></div>
+    <button type="button" class="sample-btn" onclick="document.getElementById('alertBanner').style.display='none'">Dismiss</button>
+  </div>
 
   <div class="grid">
     <div class="panel">
@@ -78,15 +96,25 @@
     </div>
 
     <div class="panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div class="feed-header">
         <h2 style="margin:0; font-size:1.1rem;">Live Dispatch Feed (<span id="count">0</span>)</h2>
         <button type="button" class="sample-btn" onclick="loadReports()">Refresh</button>
+      </div>
+      <div class="filters">
+        <button type="button" class="sample-btn active" onclick="setFilter('ALL', this)">All</button>
+        <button type="button" class="sample-btn" onclick="setFilter('Critical', this)">Critical</button>
+        <button type="button" class="sample-btn" onclick="setFilter('High', this)">High</button>
+        <button type="button" class="sample-btn" onclick="setFilter('google_alerts_rss', this)">Scraped RSS</button>
       </div>
       <div id="feed">Loading incidents...</div>
     </div>
   </div>
 
   <script>
+    let allReports = [];
+    let activeFilter = "ALL";
+    let lastAlertId = 0;
+
     function fillSample(text) {
       document.getElementById("rawText").value = text;
     }
@@ -97,41 +125,108 @@
       return div.innerHTML;
     }
 
+    function setFilter(filter, el) {
+      activeFilter = filter;
+      document.querySelectorAll(".filters .sample-btn").forEach(b => b.classList.remove("active"));
+      el.classList.add("active");
+      renderReports();
+    }
+
+    async function enableNotifications() {
+      if (!("Notification" in window)) {
+        alert("Browser notifications are not supported here.");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      const btn = document.getElementById("notifyBtn");
+      btn.textContent = perm === "granted" ? "Public Alerts Active" : "Alerts Blocked";
+    }
+
+    function triggerPublicAlert(report) {
+      const banner = document.getElementById("alertBanner");
+      const bannerText = document.getElementById("alertBannerText");
+      bannerText.innerHTML = `<strong>PUBLIC ALERT (${escapeHtml(report.severity)}):</strong> ${escapeHtml(report.category)} at ${escapeHtml(report.location)} — ${escapeHtml(report.summary)}`;
+      banner.style.display = "flex";
+
+      if ("Notification" in window && Notification.permission === "granted" && report.id > lastAlertId) {
+        new Notification(`Emergency Alert: ${report.category} (${report.severity})`, {
+          body: `${report.location}: ${report.summary}`
+        });
+      }
+      lastAlertId = Math.max(lastAlertId, report.id);
+    }
+
+    function renderReports() {
+      const feed = document.getElementById("feed");
+      const filtered = allReports.filter(r => {
+        if (activeFilter === "ALL") return true;
+        if (activeFilter === "google_alerts_rss") return r.source === "google_alerts_rss";
+        return r.severity === activeFilter;
+      });
+
+      document.getElementById("count").textContent = filtered.length;
+
+      if (!filtered.length) {
+        feed.innerHTML = '<p style="color:#94a3b8;">No incidents match this filter yet.</p>';
+        return;
+      }
+
+      feed.innerHTML = filtered.map(r => {
+        const sopTitles = (r.matched_sops || []).map(s => `<span class="sop-tag">${escapeHtml(s.split("\n")[0])}</span>`).join("");
+        const linkHtml = r.source_url ? ` · <a href="${escapeHtml(r.source_url)}" target="_blank" rel="noopener">Source Link</a>` : "";
+        return `
+          <div class="incident">
+            <div class="incident-top">
+              <strong>#${r.id} - ${escapeHtml(r.category)} - ${escapeHtml(r.location)}</strong>
+              <span class="badge ${escapeHtml(r.severity)}">${escapeHtml(r.severity)} (${Math.round(r.confidence * 100)}%)</span>
+            </div>
+            <div class="meta">Source: ${escapeHtml(r.source)}${linkHtml} | ${escapeHtml(r.created_at || '')}</div>
+            <div class="meta">Summary: ${escapeHtml(r.summary)}</div>
+            <div class="telemetry">
+              <span class="tele-pill">Model: ${escapeHtml(r.model_used || 'groq')}</span>
+              <span class="tele-pill tele-audit">${escapeHtml(r.audit_status || 'VERIFIED')}</span>
+            </div>
+            <div class="raw">"${escapeHtml(r.raw_text)}"</div>
+            <div class="sop-tags">${sopTitles}</div>
+            <div class="plan">${escapeHtml(r.action_plan)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
     async function loadReports() {
       const feed = document.getElementById("feed");
       try {
         const res = await fetch("/reports");
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
-        document.getElementById("count").textContent = data.total;
-
-        if (!data.reports.length) {
-          feed.innerHTML = '<p style="color:#94a3b8;">No incidents logged yet. Submit one on the left.</p>';
-          return;
+        allReports = data.reports || [];
+        if (allReports.length) {
+          const topCritical = allReports.find(r => r.severity === "Critical" || r.severity === "High");
+          if (topCritical) triggerPublicAlert(topCritical);
         }
-
-        feed.innerHTML = data.reports.map(r => {
-          const sopTitles = (r.matched_sops || []).map(s => `<span class="sop-tag">${escapeHtml(s.split("\n")[0])}</span>`).join("");
-          return `
-            <div class="incident">
-              <div class="incident-top">
-                <strong>#${r.id} - ${escapeHtml(r.category)} - ${escapeHtml(r.location)}</strong>
-                <span class="badge ${escapeHtml(r.severity)}">${escapeHtml(r.severity)} (${Math.round(r.confidence * 100)}%)</span>
-              </div>
-              <div class="meta">Source: ${escapeHtml(r.source)} | Summary: ${escapeHtml(r.summary)}</div>
-              <div class="telemetry">
-                <span class="tele-pill">Model: ${escapeHtml(r.model_used || 'groq')}</span>
-                <span class="tele-pill tele-audit">${escapeHtml(r.audit_status || 'VERIFIED')}</span>
-              </div>
-              <div class="raw">"${escapeHtml(r.raw_text)}"</div>
-              <div class="sop-tags">${sopTitles}</div>
-              <div class="plan">${escapeHtml(r.action_plan)}</div>
-            </div>
-          `;
-        }).join("");
+        renderReports();
       } catch (err) {
         document.getElementById("count").textContent = "!";
         feed.innerHTML = `<p style="color:#f87171;">Unable to load incidents: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    async function scanGoogleAlerts() {
+      const btn = document.getElementById("scrapeBtn");
+      btn.disabled = true;
+      btn.textContent = "Scanning Live Feeds...";
+      try {
+        const res = await fetch("/scrape-alerts", { method: "POST" });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        await loadReports();
+        alert(`Scanned Google Alerts RSS: ${data.ingested} new emergency alert(s) ingested.`);
+      } catch (err) {
+        alert("RSS Scan Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Scan Google Alerts RSS";
       }
     }
 
