@@ -3,120 +3,481 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Emergency AI Coordinator</title>
+  <title>Aegis Dispatch · Emergency AI Coordinator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --border: #27272a;
+      --border-hover: #3f3f46;
+      --text: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --primary: #f4f4f5;
+      --primary-text: #09090b;
+      --crit: #ef4444;
+      --crit-bg: rgba(239, 68, 68, 0.1);
+      --high: #f97316;
+      --high-bg: rgba(249, 115, 22, 0.1);
+      --med: #eab308;
+      --med-bg: rgba(234, 179, 8, 0.1);
+      --low: #3b82f6;
+      --low-bg: rgba(59, 130, 246, 0.1);
+      --ok: #10b981;
+      --ok-bg: rgba(16, 185, 129, 0.1);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
-    header { max-width: 1140px; margin: 0 auto 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; flex-wrap: wrap; gap: 10px; }
-    h1 { margin: 0; font-size: 1.5rem; }
-    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .status { font-size: 0.82rem; color: #4ade80; background: rgba(74, 222, 128, 0.1); padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(74, 222, 128, 0.3); }
-    .alert-banner { max-width: 1140px; margin: 0 auto 20px; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fecaca; padding: 12px 16px; border-radius: 10px; display: none; justify-content: space-between; align-items: center; gap: 12px; }
-    .alert-banner strong { color: #f87171; }
-    .grid { max-width: 1140px; margin: 0 auto; display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
-    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
-    textarea, select { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.95rem; margin-bottom: 14px; }
-    textarea { min-height: 105px; resize: vertical; }
-    button { width: 100%; background: var(--accent); color: #0f172a; font-weight: 700; border: none; border-radius: 8px; padding: 12px; font-size: 0.95rem; cursor: pointer; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-secondary { width: auto; background: #0f172a; color: var(--text); border: 1px solid var(--border); font-weight: 600; font-size: 0.82rem; padding: 7px 12px; }
-    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
-    .btn-scrape { background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.4); }
-    .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
-    .sample-btn { width: auto; background: #0f172a; color: var(--muted); border: 1px solid var(--border); font-weight: 500; font-size: 0.78rem; padding: 6px 10px; }
-    .sample-btn:hover, .sample-btn.active { color: var(--text); border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
-    .feed-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-    .filters { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
-    .incident { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-    .incident-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-    .badge { padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
-    .Critical { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
-    .High { background: rgba(249, 115, 22, 0.2); color: #fb923c; border: 1px solid #f97316; }
-    .Medium { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid #eab308; }
-    .Low { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
-    .meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
-    .meta a { color: var(--accent); text-decoration: none; }
-    .telemetry { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .tele-pill { font-size: 0.73rem; padding: 2px 8px; border-radius: 6px; background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
-    .tele-audit { background: rgba(74, 222, 128, 0.12); color: #86efac; border-color: rgba(74, 222, 128, 0.3); }
-    .raw { font-style: italic; color: #cbd5e1; font-size: 0.88rem; margin-bottom: 10px; border-left: 2px solid var(--border); padding-left: 10px; }
-    .sop-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .sop-tag { background: rgba(56, 189, 248, 0.12); color: var(--accent); font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; }
-    .plan { background: #1e293b; border-radius: 8px; padding: 12px; font-size: 0.88rem; line-height: 1.5; white-space: pre-line; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Top Navigation Bar */
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 9, 11, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--crit);
+    }
+    .brand h1 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; }
+    .brand span { font-size: 0.75rem; color: var(--text-muted); display: block; }
+
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 6px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-hover); background: var(--surface-2); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+      font-weight: 600;
+      width: 100%;
+      justify-content: center;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+    }
+    .btn-primary:hover:not(:disabled) { background: #e4e4e7; border-color: #e4e4e7; }
+
+    /* Container */
+    .container { max-width: 1240px; margin: 0 auto; padding: 24px; }
+
+    /* Alert Ticker */
+    .alert-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--crit-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-left: 3px solid var(--crit);
+      border-radius: 8px;
+      padding: 11px 16px;
+      margin-bottom: 20px;
+      font-size: 0.84rem;
+    }
+    .alert-strip-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .alert-tag {
+      background: var(--crit);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.5rem; font-weight: 600; margin-top: 4px; letter-spacing: -0.02em; }
+
+    /* Main Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 370px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 920px) { .workspace { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card-title { font-size: 0.92rem; font-weight: 600; margin: 0 0 4px; }
+    .card-sub { font-size: 0.78rem; color: var(--text-muted); margin: 0 0 16px; }
+
+    label { display: block; font-size: 0.76rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+    textarea, select, input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus, select:focus, input[type="text"]:focus { border-color: #71717a; }
+    textarea { min-height: 110px; resize: vertical; margin-bottom: 14px; }
+    select { margin-bottom: 16px; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .preset-chip {
+      font-size: 0.74rem;
+      padding: 5px 9px;
+      border-radius: 5px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-chip:hover { color: var(--text); border-color: var(--border-hover); background: var(--surface-2); }
+
+    /* Feed Controls */
+    .feed-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--surface-2); color: var(--text); }
+    .search-box { max-width: 230px; padding: 6px 10px !important; font-size: 0.78rem !important; }
+
+    /* Incident Cards */
+    .incident {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+      transition: border-color 0.15s;
+    }
+    .incident:hover { border-color: var(--border-hover); }
+    .incident-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .incident-title { font-size: 0.92rem; font-weight: 600; color: var(--text); }
+    .incident-id { color: var(--text-muted); font-size: 0.8rem; margin-right: 6px; }
+
+    .sev-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .sev-Critical { background: var(--crit-bg); color: var(--crit); border: 1px solid rgba(239, 68, 68, 0.3); }
+    .sev-High { background: var(--high-bg); color: var(--high); border: 1px solid rgba(249, 115, 22, 0.3); }
+    .sev-Medium { background: var(--med-bg); color: var(--med); border: 1px solid rgba(234, 179, 8, 0.3); }
+    .sev-Low { background: var(--low-bg); color: var(--low); border: 1px solid rgba(59, 130, 246, 0.3); }
+
+    .incident-summary { font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 10px; }
+    .raw-quote {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border-left: 2px solid var(--border-hover);
+      padding: 7px 10px;
+      border-radius: 0 5px 5px 0;
+      margin-bottom: 12px;
+    }
+
+    .tags-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
+    .tag {
+      font-size: 0.71rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .tag-verified {
+      background: var(--ok-bg);
+      border-color: rgba(16, 185, 129, 0.25);
+      color: var(--ok);
+    }
+    .tag a { color: var(--text); text-decoration: underline; }
+
+    .sop-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+    .sop-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: var(--text); border-color: var(--border-hover); }
+    .sop-list { margin: 0; padding-left: 18px; font-size: 0.83rem; color: var(--text); }
+    .sop-list li { margin-bottom: 5px; }
+    .sop-list li:last-child { margin-bottom: 0; }
+    .sop-list strong { color: #fff; font-weight: 600; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-hover);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      display: none;
+      z-index: 50;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Emergency AI Coordinator</h1>
-    <div class="header-actions">
-      <button type="button" class="btn-secondary" id="notifyBtn" onclick="enableNotifications()">Enable Public Alerts</button>
-      <button type="button" class="btn-secondary btn-scrape" id="scrapeBtn" onclick="scanGoogleAlerts()">Scan Google Alerts RSS</button>
-      <span class="status">Hybrid RAG + Multi-LLM Live</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Aegis Dispatch</h1>
+          <span>Hybrid RAG · Multi-LLM Triage · Safety Auditor</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <span class="pill-live"><span class="dot"></span>System Online</span>
+        <button type="button" class="btn" id="autoPollBtn" onclick="toggleAutoPoll()">Auto-Sync: Off</button>
+        <button type="button" class="btn" id="notifyBtn" onclick="enableNotifications()">Browser Alerts</button>
+        <button type="button" class="btn" id="scrapeBtn" onclick="scanGoogleAlerts()">Scan Live RSS</button>
+      </div>
     </div>
   </header>
 
-  <div class="alert-banner" id="alertBanner">
-    <div id="alertBannerText"></div>
-    <button type="button" class="sample-btn" onclick="document.getElementById('alertBanner').style.display='none'">Dismiss</button>
-  </div>
-
-  <div class="grid">
-    <div class="panel">
-      <h2 style="margin-top:0; font-size:1.1rem;">Incoming Distress Report</h2>
-      <label>Quick Test Scenarios</label>
-      <div class="samples">
-        <button type="button" class="sample-btn" onclick="fillSample('Fire due to expired gas pipeline near Rajouri Garden metro')">Pipeline Fire</button>
-        <button type="button" class="sample-btn" onclick="fillSample('Two cars collided on Outer Ring Road near IIT flyover, driver trapped')">Road Crash</button>
-        <button type="button" class="sample-btn" onclick="fillSample('Waist-deep waterlogging blocking Chhattarpur underpass with live wires')">Flood + Wire</button>
+  <main class="container">
+    <div class="alert-strip" id="alertBanner">
+      <div class="alert-strip-left">
+        <span class="alert-tag">ACTIVE ALERT</span>
+        <span id="alertBannerText"></span>
       </div>
-
-      <form id="reportForm">
-        <label for="rawText">Raw Citizen / Helpline Message</label>
-        <textarea id="rawText" placeholder="Describe emergency, landmark, and injuries..." required></textarea>
-
-        <label for="source">Report Source</label>
-        <select id="source">
-          <option value="citizen">Citizen App / Web</option>
-          <option value="helpline_112">112 Helpline Call</option>
-          <option value="pcr_unit">Police PCR Unit</option>
-        </select>
-
-        <button type="submit" id="submitBtn">Analyze & Dispatch SOP</button>
-      </form>
+      <button type="button" class="btn" style="padding:4px 9px;font-size:0.75rem;" onclick="document.getElementById('alertBanner').style.display='none'">Dismiss</button>
     </div>
 
-    <div class="panel">
-      <div class="feed-header">
-        <h2 style="margin:0; font-size:1.1rem;">Live Dispatch Feed (<span id="count">0</span>)</h2>
-        <button type="button" class="sample-btn" onclick="loadReports()">Refresh</button>
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Incidents</div>
+        <div class="kpi-val mono" id="kpiTotal">0</div>
       </div>
-      <div class="filters">
-        <button type="button" class="sample-btn active" onclick="setFilter('ALL', this)">All</button>
-        <button type="button" class="sample-btn" onclick="setFilter('Critical', this)">Critical</button>
-        <button type="button" class="sample-btn" onclick="setFilter('High', this)">High</button>
-        <button type="button" class="sample-btn" onclick="setFilter('google_alerts_rss', this)">Scraped RSS</button>
+      <div class="kpi-card">
+        <div class="kpi-label">Critical / High</div>
+        <div class="kpi-val mono" id="kpiCritical" style="color: var(--crit);">0</div>
       </div>
-      <div id="feed">Loading incidents...</div>
+      <div class="kpi-card">
+        <div class="kpi-label">Auditor Verified</div>
+        <div class="kpi-val mono" id="kpiVerified" style="color: var(--ok);">100%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">RSS Scraped</div>
+        <div class="kpi-val mono" id="kpiRss">0</div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="card">
+        <h2 class="card-title">Log Distress Signal</h2>
+        <p class="card-sub">Submit citizen reports or test emergency scenarios.</p>
+
+        <label>Quick Scenarios</label>
+        <div class="presets">
+          <button type="button" class="preset-chip" onclick="fillSample('Fire due to expired gas pipeline near Rajouri Garden metro')">Pipeline Fire</button>
+          <button type="button" class="preset-chip" onclick="fillSample('Two cars collided on Outer Ring Road near IIT flyover, driver trapped')">Highway Crash</button>
+          <button type="button" class="preset-chip" onclick="fillSample('Waist-deep waterlogging blocking Chhattarpur underpass with live wires')">Flood + Live Wire</button>
+          <button type="button" class="preset-chip" onclick="fillSample('Elderly passenger collapsed with chest pain at Hauz Khas metro gate 2')">Cardiac Emergency</button>
+        </div>
+
+        <form id="reportForm">
+          <label for="rawText">Incident Description</label>
+          <textarea id="rawText" placeholder="Enter location, hazard type, and casualties..." required></textarea>
+
+          <label for="source">Intake Channel</label>
+          <select id="source">
+            <option value="citizen">Citizen Web / App</option>
+            <option value="helpline_112">112 Emergency Helpline</option>
+            <option value="pcr_unit">Police PCR Unit</option>
+          </select>
+
+          <button type="submit" class="btn btn-primary" id="submitBtn">Run Triage & Generate SOP</button>
+        </form>
+      </aside>
+
+      <section class="card">
+        <div class="feed-toolbar">
+          <div class="tabs">
+            <button type="button" class="tab active" onclick="setFilter('ALL', this)">All (<span id="count">0</span>)</button>
+            <button type="button" class="tab" onclick="setFilter('Critical', this)">Critical</button>
+            <button type="button" class="tab" onclick="setFilter('High', this)">High</button>
+            <button type="button" class="tab" onclick="setFilter('google_alerts_rss', this)">RSS Feed</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" class="search-box" id="searchInput" placeholder="Filter location or keyword..." oninput="renderReports()" />
+            <button type="button" class="btn" onclick="loadReports()">Refresh</button>
+          </div>
+        </div>
+
+        <div id="feed">Loading dispatch telemetry...</div>
+      </section>
     </div>
-  </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
 
   <script>
     let allReports = [];
     let activeFilter = "ALL";
     let lastAlertId = 0;
+    let pollTimer = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 3200);
+    }
 
     function fillSample(text) {
       document.getElementById("rawText").value = text;
+      document.getElementById("rawText").focus();
     }
 
     function escapeHtml(str) {
@@ -125,108 +486,186 @@
       return div.innerHTML;
     }
 
+    function formatActionPlan(planText) {
+      const lines = String(planText || "")
+        .split("\n")
+        .map(l => l.trim().replace(/^[\*\-\•]\s*/, ""))
+        .filter(Boolean);
+
+      if (!lines.length) return "<p>No action steps generated.</p>";
+
+      const items = lines.map(line => {
+        const safe = escapeHtml(line).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        return `<li>${safe}</li>`;
+      }).join("");
+
+      return `<ul class="sop-list">${items}</ul>`;
+    }
+
+    function copyPlan(id) {
+      const rep = allReports.find(r => r.id === id);
+      if (!rep) return;
+      navigator.clipboard.writeText(`Incident #${rep.id} (${rep.location})\n${rep.action_plan}`);
+      showToast(`Copied SOP checklist for #${rep.id}`);
+    }
+
     function setFilter(filter, el) {
       activeFilter = filter;
-      document.querySelectorAll(".filters .sample-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
       el.classList.add("active");
       renderReports();
     }
 
+    function toggleAutoPoll() {
+      const btn = document.getElementById("autoPollBtn");
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        btn.textContent = "Auto-Sync: Off";
+        showToast("Auto-sync disabled");
+      } else {
+        pollTimer = setInterval(loadReports, 15000);
+        btn.textContent = "Auto-Sync: 15s";
+        showToast("Live polling every 15 seconds");
+      }
+    }
+
     async function enableNotifications() {
       if (!("Notification" in window)) {
-        alert("Browser notifications are not supported here.");
+        showToast("Browser notifications unsupported here");
         return;
       }
       const perm = await Notification.requestPermission();
-      const btn = document.getElementById("notifyBtn");
-      btn.textContent = perm === "granted" ? "Public Alerts Active" : "Alerts Blocked";
+      document.getElementById("notifyBtn").textContent = perm === "granted" ? "Alerts: On" : "Alerts: Blocked";
+      showToast(perm === "granted" ? "Desktop public alerts enabled" : "Notification permission denied");
     }
 
     function triggerPublicAlert(report) {
       const banner = document.getElementById("alertBanner");
       const bannerText = document.getElementById("alertBannerText");
-      bannerText.innerHTML = `<strong>PUBLIC ALERT (${escapeHtml(report.severity)}):</strong> ${escapeHtml(report.category)} at ${escapeHtml(report.location)} — ${escapeHtml(report.summary)}`;
+      bannerText.innerHTML = `<strong>${escapeHtml(report.severity)} · ${escapeHtml(report.category)}</strong> at <strong>${escapeHtml(report.location)}</strong> — ${escapeHtml(report.summary)}`;
       banner.style.display = "flex";
 
       if ("Notification" in window && Notification.permission === "granted" && report.id > lastAlertId) {
-        new Notification(`Emergency Alert: ${report.category} (${report.severity})`, {
-          body: `${report.location}: ${report.summary}`
+        new Notification(`${report.severity}: ${report.category} (${report.location})`, {
+          body: report.summary
         });
       }
       lastAlertId = Math.max(lastAlertId, report.id);
     }
 
+    function updateKPIs() {
+      document.getElementById("kpiTotal").textContent = allReports.length;
+      const critHigh = allReports.filter(r => r.severity === "Critical" || r.severity === "High").length;
+      document.getElementById("kpiCritical").textContent = critHigh;
+      const rssCount = allReports.filter(r => r.source === "google_alerts_rss").length;
+      document.getElementById("kpiRss").textContent = rssCount;
+      const verified = allReports.filter(r => (r.audit_status || "").startsWith("VERIFIED")).length;
+      const pct = allReports.length ? Math.round((verified / allReports.length) * 100) : 100;
+      document.getElementById("kpiVerified").textContent = `${pct}%`;
+    }
+
     function renderReports() {
       const feed = document.getElementById("feed");
+      const query = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+
       const filtered = allReports.filter(r => {
-        if (activeFilter === "ALL") return true;
-        if (activeFilter === "google_alerts_rss") return r.source === "google_alerts_rss";
-        return r.severity === activeFilter;
+        const matchesTab =
+          activeFilter === "ALL" ||
+          (activeFilter === "google_alerts_rss" && r.source === "google_alerts_rss") ||
+          r.severity === activeFilter;
+
+        const matchesQuery =
+          !query ||
+          (r.location || "").toLowerCase().includes(query) ||
+          (r.category || "").toLowerCase().includes(query) ||
+          (r.summary || "").toLowerCase().includes(query) ||
+          (r.raw_text || "").toLowerCase().includes(query);
+
+        return matchesTab && matchesQuery;
       });
 
       document.getElementById("count").textContent = filtered.length;
 
       if (!filtered.length) {
-        feed.innerHTML = '<p style="color:#94a3b8;">No incidents match this filter yet.</p>';
+        feed.innerHTML = `<div style="padding:32px;text-align:center;color:var(--text-muted);font-size:0.85rem;">No incidents match the current filter.</div>`;
         return;
       }
 
       feed.innerHTML = filtered.map(r => {
-        const sopTitles = (r.matched_sops || []).map(s => `<span class="sop-tag">${escapeHtml(s.split("\n")[0])}</span>`).join("");
-        const linkHtml = r.source_url ? ` · <a href="${escapeHtml(r.source_url)}" target="_blank" rel="noopener">Source Link</a>` : "";
+        const sopTags = (r.matched_sops || [])
+          .map(s => `<span class="tag mono">${escapeHtml(s.split("\n")[0])}</span>`)
+          .join("");
+
+        const linkTag = r.source_url
+          ? `<span class="tag"><a href="${escapeHtml(r.source_url)}" target="_blank" rel="noopener">Source Article ↗</a></span>`
+          : "";
+
         return `
-          <div class="incident">
-            <div class="incident-top">
-              <strong>#${r.id} - ${escapeHtml(r.category)} - ${escapeHtml(r.location)}</strong>
-              <span class="badge ${escapeHtml(r.severity)}">${escapeHtml(r.severity)} (${Math.round(r.confidence * 100)}%)</span>
+          <article class="incident">
+            <div class="incident-head">
+              <div>
+                <span class="incident-id mono">#${r.id}</span>
+                <span class="incident-title">${escapeHtml(r.category)} · ${escapeHtml(r.location)}</span>
+              </div>
+              <span class="sev-badge sev-${escapeHtml(r.severity)} mono">${escapeHtml(r.severity)} · ${Math.round(r.confidence * 100)}%</span>
             </div>
-            <div class="meta">Source: ${escapeHtml(r.source)}${linkHtml} | ${escapeHtml(r.created_at || '')}</div>
-            <div class="meta">Summary: ${escapeHtml(r.summary)}</div>
-            <div class="telemetry">
-              <span class="tele-pill">Model: ${escapeHtml(r.model_used || 'groq')}</span>
-              <span class="tele-pill tele-audit">${escapeHtml(r.audit_status || 'VERIFIED')}</span>
+
+            <div class="incident-summary">${escapeHtml(r.summary)}</div>
+            <div class="raw-quote">"${escapeHtml(r.raw_text)}"</div>
+
+            <div class="tags-row">
+              <span class="tag mono">via ${escapeHtml(r.source)}</span>
+              <span class="tag mono">${escapeHtml(r.model_used || "llm")}</span>
+              <span class="tag tag-verified">${escapeHtml((r.audit_status || "VERIFIED").split(":")[0])}</span>
+              ${sopTags}
+              ${linkTag}
             </div>
-            <div class="raw">"${escapeHtml(r.raw_text)}"</div>
-            <div class="sop-tags">${sopTitles}</div>
-            <div class="plan">${escapeHtml(r.action_plan)}</div>
-          </div>
+
+            <div class="sop-box">
+              <div class="sop-box-header">
+                <span>Verified Dispatch Protocol</span>
+                <button type="button" class="copy-btn" onclick="copyPlan(${r.id})">Copy SOP</button>
+              </div>
+              ${formatActionPlan(r.action_plan)}
+            </div>
+          </article>
         `;
       }).join("");
     }
 
     async function loadReports() {
-      const feed = document.getElementById("feed");
       try {
         const res = await fetch("/reports");
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
         allReports = data.reports || [];
+        updateKPIs();
         if (allReports.length) {
-          const topCritical = allReports.find(r => r.severity === "Critical" || r.severity === "High");
-          if (topCritical) triggerPublicAlert(topCritical);
+          const topUrgent = allReports.find(r => r.severity === "Critical" || r.severity === "High");
+          if (topUrgent) triggerPublicAlert(topUrgent);
         }
         renderReports();
       } catch (err) {
-        document.getElementById("count").textContent = "!";
-        feed.innerHTML = `<p style="color:#f87171;">Unable to load incidents: ${escapeHtml(err.message)}</p>`;
+        document.getElementById("feed").innerHTML = `<p style="color:var(--crit);font-size:0.85rem;">Connection error: ${escapeHtml(err.message)}</p>`;
       }
     }
 
     async function scanGoogleAlerts() {
       const btn = document.getElementById("scrapeBtn");
       btn.disabled = true;
-      btn.textContent = "Scanning Live Feeds...";
+      btn.textContent = "Scanning RSS...";
       try {
         const res = await fetch("/scrape-alerts", { method: "POST" });
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
         await loadReports();
-        alert(`Scanned Google Alerts RSS: ${data.ingested} new emergency alert(s) ingested.`);
+        showToast(`RSS scan complete: ${data.ingested} new alert(s) ingested`);
       } catch (err) {
-        alert("RSS Scan Error: " + err.message);
+        showToast("RSS Error: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Scan Google Alerts RSS";
+        btn.textContent = "Scan Live RSS";
       }
     }
 
@@ -238,7 +677,7 @@
       if (!rawText) return;
 
       btn.disabled = true;
-      btn.textContent = "Routing Multi-LLM & Auditing SOP...";
+      btn.textContent = "Routing Multi-LLM & Auditing...";
 
       try {
         const res = await fetch("/report", {
@@ -249,11 +688,12 @@
         if (!res.ok) throw new Error(await res.text());
         document.getElementById("rawText").value = "";
         await loadReports();
+        showToast("Incident triaged and SOP verified");
       } catch (err) {
-        alert("Error: " + err.message);
+        showToast("Error: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Analyze & Dispatch SOP";
+        btn.textContent = "Run Triage & Generate SOP";
       }
     });
 
